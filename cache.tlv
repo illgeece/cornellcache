@@ -5,9 +5,7 @@
    var(TypeWrite, 3'd1)
    var(TypeInit,  3'd2)
 \SV
-   // ================================================================
    // TEST MODULES (must stay above m5_makerchip_module)
-   // ================================================================
 
    // Synchronous SRAM with a val/rdy request and a pulsed response.
    //   W   : word width in bits
@@ -123,6 +121,12 @@
             32'd12: expected = {3'd0, 8'h0c, 2'd1, 2'd0, 32'h22222222}; // read 0x00: new word
             32'd13: expected = {3'd0, 8'h0d, 2'd1, 2'd0, 32'h11111111}; // read 0x04: unchanged
             32'd14: expected = {3'd0, 8'h0e, 2'd0, 2'd0, 32'h10000030};
+            32'd15: expected = {3'd0, 8'h0f, 2'd1, 2'd0, 32'h10000034};
+            32'd16: expected = {3'd1, 8'h10, 2'd0, 2'd0, 32'h0};
+            32'd17: expected = {3'd0, 8'h11, 2'd1, 2'd0, 32'haaaaaaaa};
+            32'd18: expected = {3'd0, 8'h12, 2'd1, 2'd0, 32'h1000004c};
+            32'd19: expected = {3'd0, 8'h13, 2'd0, 2'd0, 32'h10000114};
+            32'd20: expected = {3'd0, 8'h14, 2'd0, 2'd0, 32'h10000014};
 
             default: expected = {3'd2, 8'h00, 2'd0, 2'd0, 32'h0}; // init resp
          endcase
@@ -257,9 +261,11 @@
    $memresp_rdy = /fsm$StateEw || /fsm$StateRw;
    $cacheresp_val = /fsm$StateW;
    $memreq_val = /fsm$StateEr || /fsm$StateRr;
+
+
    //    cachereq - test source, data is 4B (one word)
    $ReqCnt[4:0] <= $reset ? 5'd0 : /fsm$arc_i_tc ? $ReqCnt + 5'd1 : $ReqCnt;
-   //    each init is followed by a read of the same word (one word per mux position)
+   //each init is followed by a read of the same word (one word per mux position)
    //                                        type         opaque addr    len   data
    $cachereq_msg[76:0] = ($ReqCnt == 5'd0) ? {m5_TypeInit, 8'h00, 32'h00, 2'b0, 32'hdeadbeef} :
                          ($ReqCnt == 5'd1) ? {m5_TypeRead, 8'h01, 32'h00, 2'b0, 32'h0} :
@@ -269,42 +275,46 @@
                          ($ReqCnt == 5'd5) ? {m5_TypeRead, 8'h05, 32'hf8, 2'b0, 32'h0} :
                          ($ReqCnt == 5'd6) ? {m5_TypeInit, 8'h06, 32'h2c, 2'b0, 32'h0badf00d} :
                          ($ReqCnt == 5'd7) ? {m5_TypeRead, 8'h07, 32'h2c, 2'b0, 32'h0} :
-                         // write hits on line 0: clean write, read both words back, dirty write
                          ($ReqCnt == 5'd8) ? {m5_TypeWrite, 8'h08, 32'h04, 2'b0, 32'h11111111} :
                          ($ReqCnt == 5'd9) ? {m5_TypeRead, 8'h09, 32'h04, 2'b0, 32'h0} :
                          ($ReqCnt == 5'd10) ? {m5_TypeRead, 8'h0a, 32'h00, 2'b0, 32'h0} :
                          ($ReqCnt == 5'd11) ? {m5_TypeWrite, 8'h0b, 32'h00, 2'b0, 32'h22222222} :
                          ($ReqCnt == 5'd12) ? {m5_TypeRead, 8'h0c, 32'h00, 2'b0, 32'h0} :
                          ($ReqCnt == 5'd13) ? {m5_TypeRead, 8'h0d, 32'h04, 2'b0, 32'h0} :
-                         {m5_TypeRead, 8'h0e, 32'h30, 2'b0, 32'h0}; //read miss
+                         ($ReqCnt == 5'd14) ? {m5_TypeRead, 8'h0e, 32'h30, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd15) ? {m5_TypeRead, 8'h0f, 32'h34, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd16) ? {m5_TypeWrite, 8'h10, 32'h48, 2'b0, 32'haaaaaaaa}:
+                         ($ReqCnt == 5'd17) ? {m5_TypeRead, 8'h11, 32'h48, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd18) ? {m5_TypeRead, 8'h12, 32'h4c, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd19) ? {m5_TypeRead, 8'h13, 32'h114, 2'b0, 32'h0}:
+                         {m5_TypeRead, 8'h14, 32'h14, 2'b0, 32'h0};
    $cachereq_type[2:0] = $cachereq_msg[76:74];
    $cachereq_opaque[7:0] = $cachereq_msg[73:66];
    $cachereq_addr[31:0] = $cachereq_msg[65:34];
    $cachereq_len[1:0] = $cachereq_msg[33:32];
    $cachereq_data[31:0] = $cachereq_msg[31:0];
    $cachereq_en = /fsm$StateI;
+
    //    memresp - test memory, data is 16B (one cache line)
    $memresp_type[2:0] = $memresp_msg[144:142];
    $memresp_opaque[7:0] = $memresp_msg[141:134];
    $memresp_test[1:0] = $memresp_msg[133:132];
    $memresp_len[3:0] = $memresp_msg[131:128];
    $memresp_data[127:0] = $memresp_msg[127:0];
+
    //  output sigs
-   //    cacheresp - test sink
-   //$cacheresp_msg[46:0] = {$cacheresp_type, $cacheresp_opaque, $cacheresp_test, $cacheresp_len, $cacheresp_data};
    //    memreq - test memory, data is 16B (one cache line)
    $memreq_msg[174:0] = {$memreq_type, $memreq_opaque, $memreq_addr, $memreq_len, $memreq_data};
-   //      REFILL: placeholders so the file compiles. Replace the ones marked
-   //      (you) while working through refill-path-guide.md, step 2.
-   $memreq_type[2:0] = /fsm$StateRr ? m5_TypeRead :
-                       3'b0;      //write comes with evict
+   $memreq_type[2:0] = /fsm$StateEr ? m5_TypeWrite :
+                       /fsm$StateRr ? m5_TypeRead :
+                       3'b0;
    $memreq_opaque[7:0] = 8'h00;
-   $memreq_addr[31:0] = /fsm$StateRr ? {$addr_tag, 4'b0} :
-                        //fsm$StateEr ? $EvictAddrReg : {$stored_tag, 4'b0} :
+   $memreq_addr[31:0] = /fsm$StateEr ? $EvictAddrReg :
+                        /fsm$StateRr ? {$addr_tag, 4'b0} :
                         32'h0;
    $memreq_len[3:0] = 4'd0;              // 0 = full 16B line
-   $memreq_data[127:0] = 128'b0;         // only used by evict writes
-   //SV macro region for tag and data array SRAMs
+   $memreq_data[127:0] = $ReadDataReg;
+
    //CACHE
    //  hold registers
    $CachereqTypeReg[2:0] <= $cachereq_en ? $cachereq_type : $CachereqTypeReg;
@@ -313,6 +323,8 @@
    $CachereqLenReg[1:0] <= $cachereq_en ? $cachereq_len : $CachereqLenReg;
    $CachereqDataReg[31:0] <= $cachereq_en ? $cachereq_data : $CachereqDataReg;
    $MemrespDataReg[127:0] <= /fsm$arc_rw_ru ? $memresp_data : $MemrespDataReg;
+   $EvictAddrReg[31:0] <= /fsm$arc_tc_er ? {$stored_tag, 4'b0} : $EvictAddrReg;
+
    /fsm
       //FSM arcs
       $arc_i_i = $StateI && !/top$cachereq_val;
@@ -339,16 +351,22 @@
       $arc_ru_ru = $StateRu && !/top$both_wrs_done;
       $arc_ru_rd = $StateRu && /top$both_wrs_done && /top$is_read;
       $arc_ru_wd = $StateRu && /top$both_wrs_done && /top$is_write;
+      $arc_ep_ep = $StateEp && !/top$data_rd_done;
+      $arc_ep_er = $StateEp && /top$data_rd_done;
+      $arc_er_er = $StateEr && !/top$memreq_rdy;
+      $arc_er_ew = $StateEr && /top$memreq_rdy;
+      $arc_ew_ew = $StateEw && !/top$memresp_val;
+      $arc_ew_rr = $StateEw && /top$memresp_val;
       //  FSM state flags
       $StateI <= /top$reset ? 1'b1 : ($arc_w_i || $arc_i_i);
       $StateTc <= /top$reset ? 1'b0 : ($arc_i_tc || $arc_tc_tc);
       $StateIn <= /top$reset ? 1'b0 : ($arc_tc_in || $arc_in_in);
       $StateRd <= /top$reset ? 1'b0 : ($arc_tc_rd || $arc_rd_rd || $arc_ru_rd);
       $StateWd <= /top$reset ? 1'b0 : ($arc_tc_wd || $arc_wd_wd || $arc_ru_wd);
-      $StateEp <= /top$reset ? 1'b0 : $arc_tc_ep;
-      $StateEr <= 1'b0;
-      $StateEw <= 1'b0;
-      $StateRr <= /top$reset ? 1'b0 : ($arc_tc_rr || $arc_rr_rr);
+      $StateEp <= /top$reset ? 1'b0 : ($arc_tc_ep || $arc_ep_ep);
+      $StateEr <= /top$reset ? 1'b0 : ($arc_ep_er || $arc_er_er);
+      $StateEw <= /top$reset ? 1'b0: ($arc_er_ew || $arc_ew_ew);
+      $StateRr <= /top$reset ? 1'b0 : ($arc_tc_rr || $arc_rr_rr || $arc_ew_rr);
       $StateRw <= /top$reset ? 1'b0 : ($arc_rr_rw || $arc_rw_rw);
       $StateRu <= /top$reset ? 1'b0 : ($arc_rw_ru || $arc_ru_ru);
       $StateW <= /top$reset ? 1'b0 : ($arc_w_w || $arc_wd_w || $arc_rd_w || $arc_in_w || $arc_tc_w);
@@ -390,7 +408,7 @@
    $idx[3:0] = $CachereqAddrReg[7:4];
    $tag_req_val = (/fsm$StateTc && ($is_read || $is_write)) || /fsm$StateIn || /fsm$StateRu;
    $tag_req_wen = /fsm$StateIn || /fsm$StateRu;
-   $data_req_val = /fsm$StateIn || /fsm$StateRd || /fsm$StateWd || /fsm$StateRu;
+   $data_req_val = /fsm$StateIn || /fsm$StateRd || /fsm$StateWd || /fsm$StateRu || /fsm$StateEp;
    $data_req_wen = /fsm$StateIn || /fsm$StateWd || /fsm$StateRu;
    $data_wdata[127:0] = /fsm$StateRu ? $MemrespDataReg : {4{$CachereqDataReg}};
    $data_wben[15:0] = /fsm$StateRu ? 16'hffff : 16'h000f << {$CachereqAddrReg[3:2], 2'b00};
@@ -399,7 +417,7 @@
    // same LAT, since there are no per-array done bits yet.
    $tag_rd_done = $tag_resp_val;
    $both_wrs_done = $tag_resp_val && $data_resp_val;
-   $data_rd_done = /fsm$StateRd && $data_resp_val;
+   $data_rd_done = (/fsm$StateRd || /fsm$StateEp) && $data_resp_val;
    $data_wr_done = /fsm$StateWd && $data_resp_val;
 
    // Read data register and word select (addr[3:2] picks the word).
