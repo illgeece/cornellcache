@@ -1,22 +1,19 @@
 \m5_TLV_version 1d: tl-x.org
-\m5
+   //					TEST SECTION (scroll to "RTL SECTION" for logic)
+   \m5
    use(m5-1.0)
    var(TypeRead,  3'd0)
    var(TypeWrite, 3'd1)
    var(TypeInit,  3'd2)
 \SV
-   // TEST MODULES (must stay above m5_makerchip_module)
 
-   // Synchronous SRAM with a val/rdy request and a pulsed response.
-   //   W   : word width in bits
-   //   D   : number of words
-   //   NB  : write-enable lanes (1 = full write, 16 = byte write for 128b)
-   //   LAT : cycles from request accept to resp_val (1 or more)
-   // Reads and writes both answer with a one-cycle resp_val pulse.
-   // rdata holds its value until the next read completes.
+
+   // Synchronous SRAM macro with a val/rdy request and a pulsed response.
+   //   W: word width in bits
+   //   D: number of words
+   //   NB: write-enable lanes (1 = full write, 16 = byte write for 128b)
+   //   LAT: cycles from request accept to resp_val (1 or more)
    // There is no resp_rdy: the requester must always take the response.
-   // req_rdy is low while busy and during the response cycle, so a
-   // req_val held high by an FSM state is not accepted twice.
    module sram_test #(parameter W = 28, parameter D = 16,
                       parameter NB = 1, parameter LAT = 1,
                       parameter ID = 0) (
@@ -88,7 +85,6 @@
    // Test sink for the cacheresp channel (47-bit message).
    //   NUM_MSGS : responses to receive before done goes high
    //   DELAY    : cycles to stall each response (exercises W -> W)
-   // Edit expected() to list the responses you expect, in order.
    // Message: type[46:44] opaque[43:36] test[35:34] len[33:32] data[31:0]
    module test_sink #(parameter NUM_MSGS = 3, parameter DELAY = 0) (
       input  logic        clk,
@@ -106,20 +102,20 @@
       function automatic logic [46:0] expected(input logic [31:0] i);
          case (i)
             //                 type  opaque test  len   data
-            32'd0: expected = {3'd2, 8'h00, 2'd0, 2'd0, 32'h0};        // init 0x00
-            32'd1: expected = {3'd0, 8'h01, 2'd1, 2'd0, 32'hdeadbeef}; // read 0x00 hit
-            32'd2: expected = {3'd2, 8'h02, 2'd0, 2'd0, 32'h0};        // init 0x14
-            32'd3: expected = {3'd0, 8'h03, 2'd1, 2'd0, 32'hcafef00d}; // read 0x14 hit
-            32'd4: expected = {3'd2, 8'h04, 2'd0, 2'd0, 32'h0};        // init 0xf8
-            32'd5: expected = {3'd0, 8'h05, 2'd1, 2'd0, 32'h12345678}; // read 0xf8 hit
-            32'd6: expected = {3'd2, 8'h06, 2'd0, 2'd0, 32'h0};        // init 0x2c
-            32'd7: expected = {3'd0, 8'h07, 2'd1, 2'd0, 32'h0badf00d}; // read 0x2c hit
-            32'd8: expected = {3'd1, 8'h08, 2'd1, 2'd0, 32'h0};        // write 0x04 hit (clean)
-            32'd9: expected = {3'd0, 8'h09, 2'd1, 2'd0, 32'h11111111}; // read 0x04: new word
-            32'd10: expected = {3'd0, 8'h0a, 2'd1, 2'd0, 32'hdeadbeef}; // read 0x00: unchanged
-            32'd11: expected = {3'd1, 8'h0b, 2'd1, 2'd0, 32'h0};       // write 0x00 hit (dirty)
-            32'd12: expected = {3'd0, 8'h0c, 2'd1, 2'd0, 32'h22222222}; // read 0x00: new word
-            32'd13: expected = {3'd0, 8'h0d, 2'd1, 2'd0, 32'h11111111}; // read 0x04: unchanged
+            32'd0: expected = {3'd2, 8'h00, 2'd0, 2'd0, 32'h0};
+            32'd1: expected = {3'd0, 8'h01, 2'd1, 2'd0, 32'hdeadbeef};
+            32'd2: expected = {3'd2, 8'h02, 2'd0, 2'd0, 32'h0};
+            32'd3: expected = {3'd0, 8'h03, 2'd1, 2'd0, 32'hcafef00d};
+            32'd4: expected = {3'd2, 8'h04, 2'd0, 2'd0, 32'h0};
+            32'd5: expected = {3'd0, 8'h05, 2'd1, 2'd0, 32'h12345678};
+            32'd6: expected = {3'd2, 8'h06, 2'd0, 2'd0, 32'h0};
+            32'd7: expected = {3'd0, 8'h07, 2'd1, 2'd0, 32'h0badf00d};
+            32'd8: expected = {3'd1, 8'h08, 2'd1, 2'd0, 32'h0};
+            32'd9: expected = {3'd0, 8'h09, 2'd1, 2'd0, 32'h11111111};
+            32'd10: expected = {3'd0, 8'h0a, 2'd1, 2'd0, 32'hdeadbeef};
+            32'd11: expected = {3'd1, 8'h0b, 2'd1, 2'd0, 32'h0};
+            32'd12: expected = {3'd0, 8'h0c, 2'd1, 2'd0, 32'h22222222};
+            32'd13: expected = {3'd0, 8'h0d, 2'd1, 2'd0, 32'h11111111};
             32'd14: expected = {3'd0, 8'h0e, 2'd0, 2'd0, 32'h10000030};
             32'd15: expected = {3'd0, 8'h0f, 2'd1, 2'd0, 32'h10000034};
             32'd16: expected = {3'd1, 8'h10, 2'd0, 2'd0, 32'h0};
@@ -174,11 +170,8 @@
    //   LINES : lines of storage; addresses 0 .. LINES*16-1 are backed
    // memreq  : type[174:172] opaque[171:164] addr[163:132] len[131:128] data[127:0]
    // memresp : type[144:142] opaque[141:134] test[133:132] len[131:128] data[127:0]
-   // Preload: the word at byte address A holds 32'h1000_0000 + A, so the
-   // expected data for any address is easy to work out by hand.
-   // Reads return the line; writes store the line and return data = 0.
-   // One request at a time. memresp is held until memresp_rdy.
-   // Only len = 0 (full line) and line-aligned addresses are supported.
+   // Preload: the word at byte address A holds 32'h1000_0000 + A
+   // Only aligned accesses allowed
    module test_mem #(parameter LAT = 2, parameter LINES = 256) (
       input  logic         clk,
       input  logic         reset,
@@ -260,7 +253,7 @@
    `BOGUS_USE($cachereq_rdy $data_req_rdy $memreq_rdy $memreq_val $tag_req_rdy /fsm$StateEp $memresp_opaque $memresp_type $memresp_test $memresp_len $memresp_data)
    // CONSTANTS/IO
    $reset = *reset;
-
+   //												RTL SECTION
    $Error <= /top$reset ? 1'b0 : ($Error || (/fsm$StateTc && $is_other));
    //   input sigs
    $cachereq_val = 1'b1;
@@ -416,10 +409,7 @@
    $addr_tag[27:0] = $CachereqAddrReg[31:4];
 
 
-   // TEST HARNESS
-   // SRAM request wiring. Covers init (IN writes), the tag read in TC
-   // the data read in RD and the data write in WD. The tag array is not
-   // written on a write hit. IN and WD share the word write data/wben.
+   // SRAM request wiring
    $idx[3:0] = $CachereqAddrReg[7:4];
    $tag_req_val = (/fsm$StateTc && ($is_read || $is_write)) || /fsm$StateIn || /fsm$StateRu;
    $tag_req_wen = /fsm$StateIn || /fsm$StateRu;
@@ -427,28 +417,23 @@
    $data_req_wen = /fsm$StateIn || /fsm$StateWd || /fsm$StateRu;
    $data_wdata[127:0] = /fsm$StateRu ? $MemrespDataReg : {4{$CachereqDataReg}};
    $data_wben[15:0] = /fsm$StateRu ? 16'hffff : 16'h000f << {$CachereqAddrReg[3:2], 2'b00};
-
-   // SRAM completion, replacing the old stubs. Both arrays must use the
-   // same LAT, since there are no per-array done bits yet.
    $tag_rd_done = $tag_resp_val;
    $both_wrs_done = $tag_resp_val && $data_resp_val;
    $data_rd_done = (/fsm$StateRd || /fsm$StateEp) && $data_resp_val;
    $data_wr_done = /fsm$StateWd && $data_resp_val;
-
    // Read data register and word select (addr[3:2] picks the word).
    $ReadDataReg[127:0] <= $data_rd_done ? $data_rdata : $ReadDataReg;
    $read_word[31:0] = ($CachereqAddrReg[3:2] == 2'd0) ? $ReadDataReg[31:0] :
                       ($CachereqAddrReg[3:2] == 2'd1) ? $ReadDataReg[63:32] :
                       ($CachereqAddrReg[3:2] == 2'd2) ? $ReadDataReg[95:64] :
                                                         $ReadDataReg[127:96];
-
-   // Response message. Init: test = 0, data = 0. Read: test = HitReg,
-   // data = word. Write: test = HitReg, data = 0.
+   // Response message: Init: test = 0, data = 0. Read: test = HitReg, data = word. Write: test = HitReg, data = 0.
    $cacheresp_test[1:0] = ($is_read || $is_write) ? {1'b0, $HitReg} : 2'b0;
    $cacheresp_data[31:0] = $is_read ? $read_word : 32'b0;
    $cacheresp_msg[46:0] = {$CachereqTypeReg, $CachereqOpaqueReg, $cacheresp_test,
                            $CachereqLenReg, $cacheresp_data};
 
+   //								TESTING
    \SV_plus
       sram_test #(.W(28), .D(16), .NB(1), .LAT(1), .ID(0)) tag_array (
          .clk(clk), .reset(reset),
@@ -479,8 +464,6 @@
 
    // Success Condition: every dirty line gets evicted and refilled clean
    $state_ok = ($ValidBits == 16'h801f) && ($DirtyBits == 16'h0000);
-
-   // Assert these to end simulation (before the cycle limit).
    *passed = $sink_done && !$sink_fail && !$Error && $state_ok;
    *failed = $Error || $sink_fail || $dirty_err || ($sink_done && !$state_ok) ||
              (*cyc_cnt > 400);
