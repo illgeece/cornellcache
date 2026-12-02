@@ -127,6 +127,13 @@
             32'd18: expected = {3'd0, 8'h12, 2'd1, 2'd0, 32'h1000004c};
             32'd19: expected = {3'd0, 8'h13, 2'd0, 2'd0, 32'h10000114};
             32'd20: expected = {3'd0, 8'h14, 2'd0, 2'd0, 32'h10000014};
+            32'd21: expected = {3'd0, 8'h15, 2'd0, 2'd0, 32'h10000148};
+            32'd22: expected = {3'd0, 8'h16, 2'd0, 2'd0, 32'haaaaaaaa};
+            32'd23: expected = {3'd1, 8'h17, 2'd0, 2'd0, 32'h0};
+            32'd24: expected = {3'd0, 8'h18, 2'd1, 2'd0, 32'h10000104};
+            32'd25: expected = {3'd0, 8'h19, 2'd0, 2'd0, 32'h22222222};
+            32'd26: expected = {3'd0, 8'h1a, 2'd1, 2'd0, 32'h11111111};
+            32'd27: expected = {3'd0, 8'h1b, 2'd0, 2'd0, 32'hbbbbbbbb};
 
             default: expected = {3'd2, 8'h00, 2'd0, 2'd0, 32'h0}; // init resp
          endcase
@@ -267,27 +274,34 @@
    $ReqCnt[4:0] <= $reset ? 5'd0 : /fsm$arc_i_tc ? $ReqCnt + 5'd1 : $ReqCnt;
    //each init is followed by a read of the same word (one word per mux position)
    //                                        type         opaque addr    len   data
-   $cachereq_msg[76:0] = ($ReqCnt == 5'd0) ? {m5_TypeInit, 8'h00, 32'h00, 2'b0, 32'hdeadbeef} :
-                         ($ReqCnt == 5'd1) ? {m5_TypeRead, 8'h01, 32'h00, 2'b0, 32'h0} :
-                         ($ReqCnt == 5'd2) ? {m5_TypeInit, 8'h02, 32'h14, 2'b0, 32'hcafef00d} :
-                         ($ReqCnt == 5'd3) ? {m5_TypeRead, 8'h03, 32'h14, 2'b0, 32'h0} :
-                         ($ReqCnt == 5'd4) ? {m5_TypeInit, 8'h04, 32'hf8, 2'b0, 32'h12345678} :
-                         ($ReqCnt == 5'd5) ? {m5_TypeRead, 8'h05, 32'hf8, 2'b0, 32'h0} :
-                         ($ReqCnt == 5'd6) ? {m5_TypeInit, 8'h06, 32'h2c, 2'b0, 32'h0badf00d} :
-                         ($ReqCnt == 5'd7) ? {m5_TypeRead, 8'h07, 32'h2c, 2'b0, 32'h0} :
-                         ($ReqCnt == 5'd8) ? {m5_TypeWrite, 8'h08, 32'h04, 2'b0, 32'h11111111} :
-                         ($ReqCnt == 5'd9) ? {m5_TypeRead, 8'h09, 32'h04, 2'b0, 32'h0} :
-                         ($ReqCnt == 5'd10) ? {m5_TypeRead, 8'h0a, 32'h00, 2'b0, 32'h0} :
-                         ($ReqCnt == 5'd11) ? {m5_TypeWrite, 8'h0b, 32'h00, 2'b0, 32'h22222222} :
-                         ($ReqCnt == 5'd12) ? {m5_TypeRead, 8'h0c, 32'h00, 2'b0, 32'h0} :
-                         ($ReqCnt == 5'd13) ? {m5_TypeRead, 8'h0d, 32'h04, 2'b0, 32'h0} :
-                         ($ReqCnt == 5'd14) ? {m5_TypeRead, 8'h0e, 32'h30, 2'b0, 32'h0}:
-                         ($ReqCnt == 5'd15) ? {m5_TypeRead, 8'h0f, 32'h34, 2'b0, 32'h0}:
-                         ($ReqCnt == 5'd16) ? {m5_TypeWrite, 8'h10, 32'h48, 2'b0, 32'haaaaaaaa}:
-                         ($ReqCnt == 5'd17) ? {m5_TypeRead, 8'h11, 32'h48, 2'b0, 32'h0}:
-                         ($ReqCnt == 5'd18) ? {m5_TypeRead, 8'h12, 32'h4c, 2'b0, 32'h0}:
+   $cachereq_msg[76:0] = ($ReqCnt == 5'd0) ? {m5_TypeInit, 8'h00, 32'h000, 2'b0, 32'hdeadbeef} :
+                         ($ReqCnt == 5'd1) ? {m5_TypeRead, 8'h01, 32'h000, 2'b0, 32'h0} :
+                         ($ReqCnt == 5'd2) ? {m5_TypeInit, 8'h02, 32'h014, 2'b0, 32'hcafef00d} :
+                         ($ReqCnt == 5'd3) ? {m5_TypeRead, 8'h03, 32'h014, 2'b0, 32'h0} :
+                         ($ReqCnt == 5'd4) ? {m5_TypeInit, 8'h04, 32'h0f8, 2'b0, 32'h12345678} :
+                         ($ReqCnt == 5'd5) ? {m5_TypeRead, 8'h05, 32'h0f8, 2'b0, 32'h0} :
+                         ($ReqCnt == 5'd6) ? {m5_TypeInit, 8'h06, 32'h02c, 2'b0, 32'h0badf00d} :
+                         ($ReqCnt == 5'd7) ? {m5_TypeRead, 8'h07, 32'h02c, 2'b0, 32'h0} :
+                         ($ReqCnt == 5'd8) ? {m5_TypeWrite, 8'h08, 32'h004, 2'b0, 32'h11111111} :
+                         ($ReqCnt == 5'd9) ? {m5_TypeRead, 8'h09, 32'h004, 2'b0, 32'h0} :
+                         ($ReqCnt == 5'd10) ? {m5_TypeRead, 8'h0a, 32'h000, 2'b0, 32'h0} :
+                         ($ReqCnt == 5'd11) ? {m5_TypeWrite, 8'h0b, 32'h000, 2'b0, 32'h22222222} :
+                         ($ReqCnt == 5'd12) ? {m5_TypeRead, 8'h0c, 32'h000, 2'b0, 32'h0} :
+                         ($ReqCnt == 5'd13) ? {m5_TypeRead, 8'h0d, 32'h004, 2'b0, 32'h0} :
+                         ($ReqCnt == 5'd14) ? {m5_TypeRead, 8'h0e, 32'h030, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd15) ? {m5_TypeRead, 8'h0f, 32'h034, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd16) ? {m5_TypeWrite, 8'h10, 32'h048, 2'b0, 32'haaaaaaaa}:
+                         ($ReqCnt == 5'd17) ? {m5_TypeRead, 8'h11, 32'h048, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd18) ? {m5_TypeRead, 8'h12, 32'h04c, 2'b0, 32'h0}:
                          ($ReqCnt == 5'd19) ? {m5_TypeRead, 8'h13, 32'h114, 2'b0, 32'h0}:
-                         {m5_TypeRead, 8'h14, 32'h14, 2'b0, 32'h0};
+                         ($ReqCnt == 5'd20) ? {m5_TypeRead, 8'h14, 32'h014, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd21) ? {m5_TypeRead, 8'h15, 32'h148, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd22) ? {m5_TypeRead, 8'h16, 32'h048, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd23) ? {m5_TypeWrite, 8'h17, 32'h100, 2'b0, 32'hbbbbbbbb}:
+                         ($ReqCnt == 5'd24) ? {m5_TypeRead, 8'h18, 32'h104, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd25) ? {m5_TypeRead, 8'h19, 32'h000, 2'b0, 32'h0}:
+                         ($ReqCnt == 5'd26) ? {m5_TypeRead, 8'h1a, 32'h004, 2'b0, 32'h0}:
+                         {m5_TypeRead, 8'h1b, 32'h100, 2'b0, 32'h0};
    $cachereq_type[2:0] = $cachereq_msg[76:74];
    $cachereq_opaque[7:0] = $cachereq_msg[73:66];
    $cachereq_addr[31:0] = $cachereq_msg[65:34];
@@ -323,7 +337,7 @@
    $CachereqLenReg[1:0] <= $cachereq_en ? $cachereq_len : $CachereqLenReg;
    $CachereqDataReg[31:0] <= $cachereq_en ? $cachereq_data : $CachereqDataReg;
    $MemrespDataReg[127:0] <= /fsm$arc_rw_ru ? $memresp_data : $MemrespDataReg;
-   $EvictAddrReg[31:0] <= /fsm$arc_tc_er ? {$stored_tag, 4'b0} : $EvictAddrReg;
+   $EvictAddrReg[31:0] <= /fsm$arc_tc_ep ? {$stored_tag, 4'b0} : $EvictAddrReg;
 
    /fsm
       //FSM arcs
@@ -401,6 +415,7 @@
    $dirty_err = ($DirtyBits & ~$ValidBits) != 16'b0;
    $addr_tag[27:0] = $CachereqAddrReg[31:4];
 
+
    // TEST HARNESS
    // SRAM request wiring. Covers init (IN writes), the tag read in TC
    // the data read in RD and the data write in WD. The tag array is not
@@ -449,7 +464,7 @@
          .wdata($data_wdata), .wben($data_wben),
          .resp_val($$data_resp_val), .rdata($$data_rdata[127:0]));
 
-      test_sink #(.NUM_MSGS(21), .DELAY(2)) sink (
+      test_sink #(.NUM_MSGS(28), .DELAY(2)) sink (
          .clk(clk), .reset(reset),
          .val($cacheresp_val), .rdy($$cacheresp_rdy),
          .msg($cacheresp_msg),
@@ -462,8 +477,8 @@
          .memresp_val($$memresp_val), .memresp_rdy($memresp_rdy),
          .memresp_msg($$memresp_msg[144:0]));
 
-   // End-state check: lines 0, 1, 2 and 15 valid; only line 0 dirty.
-   $state_ok = ($ValidBits == 16'h801f) && ($DirtyBits == 16'h0011);
+   // Success Condition: every dirty line gets evicted and refilled clean
+   $state_ok = ($ValidBits == 16'h801f) && ($DirtyBits == 16'h0000);
 
    // Assert these to end simulation (before the cycle limit).
    *passed = $sink_done && !$sink_fail && !$Error && $state_ok;
